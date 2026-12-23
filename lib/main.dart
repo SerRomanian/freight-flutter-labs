@@ -1,3 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'data/favorites.dart';
+
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'data/accounts.dart';
@@ -17,7 +21,15 @@ Future<void> main() async {
     final accounts = useFirebase
         ? FirebaseAccounts(getIt<FirebaseAuth>())
         : DemoAccounts();
-    runApp(MainApp(getIt<TripsRepository>(), accounts));
+    runApp(
+      MainApp(
+        getIt<TripsRepository>(),
+        accounts,
+        useFirebase
+            ? CloudFavorites(getIt<FirebaseFirestore>())
+            : DemoFavorites(),
+      ),
+    );
   } catch (e) {
     runApp(
       const MaterialApp(

@@ -1,3 +1,4 @@
+import 'package:freight/data/favorites.dart';
 import 'package:freight/data/accounts.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:freight/app/router/router.dart';
@@ -7,7 +8,11 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   testWidgets('Фильтр по городу и пустая выдача', (t) async {
     await t.pumpWidget(
-      MainApp(DemoTrips(), DemoAccounts()..email = 'demo@example.test'),
+      MainApp(
+        DemoTrips(),
+        DemoAccounts()..email = 'demo@example.test',
+        DemoFavorites(),
+      ),
     );
     await t.pumpAndSettle();
     expect(find.text('Чебоксары → Казань'), findsOneWidget);
@@ -20,7 +25,11 @@ void main() {
   });
   testWidgets('Детали второго рейса и возврат', (t) async {
     await t.pumpWidget(
-      MainApp(DemoTrips(), DemoAccounts()..email = 'demo@example.test'),
+      MainApp(
+        DemoTrips(),
+        DemoAccounts()..email = 'demo@example.test',
+        DemoFavorites(),
+      ),
     );
     await t.pumpAndSettle();
     await t.tap(find.text('Казань → Самара'));
@@ -34,7 +43,7 @@ void main() {
   testWidgets('Регистрация, выход, неверный пароль и повторный вход', (
     t,
   ) async {
-    await t.pumpWidget(MainApp(DemoTrips(), DemoAccounts()));
+    await t.pumpWidget(MainApp(DemoTrips(), DemoAccounts(), DemoFavorites()));
     await t.pumpAndSettle();
     await t.tap(find.text('Создать аккаунт'));
     await t.pumpAndSettle();
@@ -46,6 +55,40 @@ void main() {
     expect(find.text('Неверная почта или пароль'), findsOneWidget);
     await sign(t, '123456');
     expect(find.text('Чебоксары → Казань'), findsOneWidget);
+  });
+
+  testWidgets('Добавление и удаление из избранного на экране телефона', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final store = DemoFavorites();
+    await t.pumpWidget(
+      MainApp(DemoTrips(), DemoAccounts()..email = 'user', store),
+    );
+    await t.pumpAndSettle();
+    Future<void> tap(String text) async {
+      await t.ensureVisible(find.text(text).last);
+      await t.tap(find.text(text).last);
+      await t.pumpAndSettle();
+    }
+
+    await tap('Казань → Самара');
+    await tap('В избранное');
+    expect(await store.list('user'), {2});
+    expect(await store.list('other'), isEmpty);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Избранное'));
+    await t.pumpAndSettle();
+    expect(find.text('Чебоксары → Казань'), findsNothing);
+    await tap('Казань → Самара');
+    await tap('Убрать из избранного');
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('В избранном пока нет рейсов'), findsOneWidget);
   });
 }
 

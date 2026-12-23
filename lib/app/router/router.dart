@@ -1,3 +1,8 @@
+import 'package:flutter_bloc/flutter_bloc.dart';
+
+import '../../data/favorites.dart';
+import '../features/favorites.dart';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:go_router/go_router.dart';
 
@@ -11,9 +16,10 @@ import '../../data/accounts.dart';
 import '../../data/repository.dart';
 
 class MainApp extends StatefulWidget {
-  const MainApp(this.repo, this.accounts, {super.key});
+  const MainApp(this.repo, this.accounts, this.store, {super.key});
   final TripsRepository repo;
   final Accounts accounts;
+  final Favorites store;
   @override
   State<MainApp> createState() => _MainAppState();
 }
@@ -36,34 +42,64 @@ class _MainAppState extends State<MainApp> {
         path: '/register',
         builder: (_, _) => AuthScreen(widget.accounts, register: true),
       ),
-      GoRoute(
-        path: '/',
-        builder: (context, _) => Scaffold(
-          appBar: AppBar(
-            title: const Text('Грузовые рейсы'),
-            actions: [ExitButton(widget.accounts)],
-          ),
-          body: RequestView<List<Trip>>(
-            () => HomeBloc(widget.repo),
-            (data) => Catalog(data, open: (id) => context.push('/trip/$id')),
-          ),
-        ),
-      ),
-      GoRoute(
-        path: '/trip/:id',
-        builder: (context, state) {
-          final id = int.tryParse(state.pathParameters['id']!);
-          return Scaffold(
-            appBar: AppBar(title: const Text('О рейсе')),
-            body: id == null || id < 1
-                ? const Center(child: Text('Некорректный номер рейса'))
-                : RequestView<Trip>(
-                    () => DetailBloc(widget.repo, id),
-                    (trip) => TripView(trip),
-                    key: ValueKey(id),
-                  ),
+      ShellRoute(
+        builder: (context, state, child) {
+          final uid = widget.accounts.uid;
+          if (uid == null) {
+            return const SizedBox.shrink();
+          }
+          return BlocProvider(
+            key: ValueKey(uid),
+            lazy: false,
+            create: (_) =>
+                FavoritesBloc(widget.store, uid)..add(ReadFavorites()),
+            child: child,
           );
         },
+        routes: [
+          GoRoute(
+            path: '/favorites',
+            builder: (_, _) => FavoritesScreen(widget.repo),
+          ),
+          GoRoute(
+            path: '/',
+            builder: (context, _) => Scaffold(
+              appBar: AppBar(
+                title: const Text('Грузовые рейсы'),
+                actions: [
+                  IconButton(
+                    tooltip: "Избранное",
+                    icon: const Icon(Icons.bookmarks_outlined),
+                    onPressed: () => context.push("/favorites"),
+                  ),
+                  ExitButton(widget.accounts),
+                ],
+              ),
+              body: RequestView<List<Trip>>(
+                () => HomeBloc(widget.repo),
+                (data) =>
+                    Catalog(data, open: (id) => context.push('/trip/$id')),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/trip/:id',
+            builder: (context, state) {
+              final id = int.tryParse(state.pathParameters['id']!);
+              return Scaffold(
+                appBar: AppBar(title: const Text('О рейсе')),
+                body: id == null || id < 1
+                    ? const Center(child: Text('Некорректный номер рейса'))
+                    : RequestView<Trip>(
+                        () => DetailBloc(widget.repo, id),
+                        (trip) =>
+                            TripView(trip, action: FavoriteButton(trip.id)),
+                        key: ValueKey(id),
+                      ),
+              );
+            },
+          ),
+        ],
       ),
     ],
   );
