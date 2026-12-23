@@ -1,3 +1,7 @@
+import 'package:json_annotation/json_annotation.dart';
+part 'trip.g.dart';
+
+@JsonSerializable()
 class Trip {
   final int id, km, price;
   final double tons;
@@ -18,4 +22,7 @@ class Trip {
       '${tons.toString().replaceFirst(RegExp(r"\.0$"), "").replaceAll(".", ",")} т';
   String get rate =>
       '${price ~/ 1000} ${(price % 1000).toString().padLeft(3, "0")} ₽';
+
+  factory Trip.fromJson(Map<String, dynamic> json) => _$TripFromJson(json);
+  Map<String, dynamic> toJson() => _$TripToJson(this);
 }
