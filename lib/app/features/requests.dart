@@ -75,3 +75,8 @@ class RequestView<T> extends StatelessWidget {
     ),
   );
 }
+
+class DetailBloc extends RequestBloc<Trip> {
+  DetailBloc(TripsRepository repository, int id)
+    : super(() => repository.byId(id));
+}

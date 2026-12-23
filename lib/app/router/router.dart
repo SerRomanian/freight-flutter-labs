@@ -6,7 +6,7 @@ import '../features/detail.dart';
 import '../features/requests.dart';
 import '../theme/theme.dart';
 import '../../data/trip.dart';
-import '../../data/sample.dart';
+
 import '../../data/repository.dart';
 
 class MainApp extends StatefulWidget {
@@ -35,9 +35,13 @@ class _MainAppState extends State<MainApp> {
           final id = int.tryParse(state.pathParameters['id']!);
           return Scaffold(
             appBar: AppBar(title: const Text('О рейсе')),
-            body: TripView(
-              trips.firstWhere((t) => t.id == id, orElse: () => trips.first),
-            ),
+            body: id == null || id < 1
+                ? const Center(child: Text('Некорректный номер рейса'))
+                : RequestView<Trip>(
+                    () => DetailBloc(widget.repo, id),
+                    (trip) => TripView(trip),
+                    key: ValueKey(id),
+                  ),
           );
         },
       ),

@@ -1,3 +1,3 @@
 # Грузовые рейсы
 
-ЛР 4. Зимцов Роман, ИВТ 41-23. `flutter run -d edge` загружает список через Dio. Для работы без сети используйте `flutter run -d edge --dart-define=OFFLINE=true`.
+ЛР 5. Зимцов Роман, ИВТ 41-23. `flutter run -d edge` загружает список и детали через HTTP. Для демонстрации без сети `flutter run -d edge --dart-define=OFFLINE=true`.

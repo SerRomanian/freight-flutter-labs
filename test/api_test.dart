@@ -49,4 +49,17 @@ void main() {
     ]);
     await bloc.close();
   });
+
+  test('По ID отправляется отдельный запрос для каждой карточки', () async {
+    for (final t in await repo.all()) {
+      final detail = await repo.byId(t.id);
+      expect(paths.last, 'trips/${t.id}.json');
+      expect(detail.toJson(), t.toJson());
+    }
+  });
+  test('Несуществующий номер вызывает ошибку DetailBloc', () async {
+    final b = DetailBloc(repo, 999)..add(const Load());
+    expect(await b.stream.take(2).toList(), [isA<Loading>(), isA<Failure>()]);
+    await b.close();
+  });
 }
