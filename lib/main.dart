@@ -1,3 +1,5 @@
+import 'app/features/detail.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'data/sample.dart';
@@ -14,7 +16,20 @@ class MainApp extends StatelessWidget {
     theme: theme,
     home: Scaffold(
       appBar: AppBar(title: const Text('Грузовые рейсы')),
-      body: const Catalog(trips),
+      body: Builder(
+        builder: (context) => Catalog(
+          trips,
+          open: (id) => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: const Text("О рейсе")),
+                body: TripView(trips.firstWhere((t) => t.id == id)),
+              ),
+            ),
+          ),
+        ),
+      ),
     ),
   );
 }

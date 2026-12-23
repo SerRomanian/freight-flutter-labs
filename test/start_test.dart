@@ -13,4 +13,13 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('Ничего'), findsOneWidget);
   });
+  testWidgets('Детали второго рейса и возврат', (t) async {
+    await t.pumpWidget(const MainApp());
+    await t.tap(find.text('Казань → Самара'));
+    await t.pumpAndSettle();
+    expect(find.textContaining('температуру'), findsOneWidget);
+    await t.pageBack();
+    await t.pumpAndSettle();
+    expect(find.text('Грузовые рейсы'), findsOneWidget);
+  });
 }
