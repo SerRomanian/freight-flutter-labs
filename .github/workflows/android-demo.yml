@@ -81,13 +81,23 @@ jobs:
             sleep 3
           done
           adb shell getprop sys.boot_completed | grep -q 1 || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y tesseract-ocr tesseract-ocr-rus
           adb shell input keyevent 82
           adb install build/app/outputs/flutter-apk/app-debug.apk
-          adb shell am start -W -n ru.ivt4123.freight/.MainActivity
-          sleep 12
+          adb shell am start -n ru.ivt4123.freight/.MainActivity
+          for attempt in {1..10}; do
+            sleep 7
+            adb exec-out screencap -p > android.png
+            tesseract android.png stdout -l rus --psm 11 > screen.txt
+            if grep -Eiq 'Пароль|Почта' screen.txt && grep -Eiq 'Войти|аккаунт|Грузовые' screen.txt; then break; fi
+          done
           adb shell dumpsys window | grep -E 'mCurrentFocus.*ru.ivt4123.freight'
-          adb exec-out screencap -p > android.png
+          cat screen.txt
+          grep -Eiq 'Пароль|Почта' screen.txt
+          grep -Eiq 'Войти|аккаунт|Грузовые' screen.txt
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: android-screen
           path: android.png
