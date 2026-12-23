@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  match /users/{uid}/favorites/{tripId} {
+   function owner() {
+    return request.auth != null && request.auth.uid == uid;
+   }
+   allow read, delete: if owner();
+   allow create, update: if owner()
+    && request.resource.data.keys().hasOnly(['id'])
+    && request.resource.data.id is int
+    && request.resource.data.id >= 1 && request.resource.data.id <= 8
+    && tripId == string(request.resource.data.id);
+  }
+ }
+}

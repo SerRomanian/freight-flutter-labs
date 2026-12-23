@@ -18,9 +18,9 @@ dependencies:
   talker_dio_logger: ^5.0.0
   talker_bloc_logger: ^5.0.0
   json_annotation: ^4.12.0
-
-
-
+  firebase_core: ^4.0.0
+  firebase_auth: ^6.0.0
+  cloud_firestore: ^6.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -29,4 +29,3 @@ dev_dependencies:
   json_serializable: ^6.9.0
 flutter:
   uses-material-design: true
-
