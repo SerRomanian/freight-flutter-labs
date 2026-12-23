@@ -6,43 +6,73 @@ on:
     paths: ['.github/workflows/android-demo.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
   demo:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - name: Reuse the last APK when only this workflow changed
+        id: previous
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if git diff --quiet "$BEFORE" HEAD -- . ':(exclude).github/workflows/android-demo.yml'; then
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=freight-debug" --jq ".artifacts | map(select(.expired == false and .workflow_run.head_sha == \"$BEFORE\" and .workflow_run.head_repository_id == $GITHUB_REPOSITORY_ID)) | .[0].workflow_run.id // empty")
+            echo "run=$run" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@v4
+        if: steps.previous.outputs.run != ''
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.previous.outputs.run }}
+          name: freight-debug
+          path: build/app/outputs/flutter-apk
       - name: Install Flutter
+        if: steps.previous.outputs.run == ''
         run: |
           git clone --depth 1 -b 3.50.3 https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
           echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/flutter/bin/flutter" --version
       - name: Check sources
+        if: steps.previous.outputs.run == ''
         run: |
           flutter pub get
           flutter analyze --no-pub
           flutter test --no-pub
       - name: Build offline demonstration
+        if: steps.previous.outputs.run == ''
         run: flutter build apk --debug --no-pub --dart-define=OFFLINE=true
       - uses: actions/upload-artifact@v4
         with:
           name: freight-debug
           path: build/app/outputs/flutter-apk/app-debug.apk
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
       - name: Start Android emulator and verify foreground activity
         run: |
           export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
           sdkmanager "system-images;android-35;google_apis;x86_64"
           echo no | avdmanager create avd --name freight --package "system-images;android-35;google_apis;x86_64"
-          runner=()
           if [[ -c /dev/kvm && ! -w /dev/kvm ]]; then
-            runner=(sudo -u "$USER" -g "$(stat -c %G /dev/kvm)" env HOME="$HOME" ANDROID_HOME="$ANDROID_HOME")
+            command -v setfacl || sudo apt-get install -y acl
+            sudo setfacl -m "u:$(id -un):rw" /dev/kvm
           fi
-          "${runner[@]}" "$ANDROID_HOME/emulator/emulator" -avd freight -no-audio -no-window -no-snapshot -gpu swiftshader -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
-          timeout 300 bash -c 'until adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; do sleep 3; done' || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          emulator -accel-check
+          emulator -avd freight -no-audio -no-window -no-snapshot -gpu swiftshader -no-boot-anim > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          pid=$!
+          for attempt in {1..100}; do
+            if ! kill -0 "$pid"; then tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; fi
+            if adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 3
+          done
+          adb shell getprop sys.boot_completed | grep -q 1 || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
           adb shell input keyevent 82
           adb install build/app/outputs/flutter-apk/app-debug.apk
           adb shell am start -W -n ru.ivt4123.freight/.MainActivity
@@ -53,4 +83,4 @@ jobs:
         with:
           name: android-screen
           path: android.png
-          retention-days: 7
+          retention-days: 30
