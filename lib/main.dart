@@ -1,3 +1,7 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
+import 'data/accounts.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app/router/router.dart';
@@ -10,7 +14,10 @@ Future<void> main() async {
   setup(offline: const bool.fromEnvironment('OFFLINE'));
   try {
     await initFirebase();
-    runApp(MainApp(getIt<TripsRepository>()));
+    final accounts = useFirebase
+        ? FirebaseAccounts(getIt<FirebaseAuth>())
+        : DemoAccounts();
+    runApp(MainApp(getIt<TripsRepository>(), accounts));
   } catch (e) {
     runApp(
       const MaterialApp(
