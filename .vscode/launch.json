@@ -1,0 +1,1 @@
+{"version":"0.2.0","configurations":[{"name":"Рейсы • Edge","request":"launch","type":"dart","deviceId":"edge","program":"lib/main.dart"},{"name":"Рейсы • Android","request":"launch","type":"dart","program":"lib/main.dart"}]}
